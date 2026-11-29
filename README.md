@@ -90,7 +90,7 @@ claude mcp add --transport http wicked https://mcp.wickedapi.com/mcp   # Claude 
 npx -y @wickedlabs/wicked-mcp                                                    # local stdio
 ```
 
-Claude Desktop / Cursor / VS Code config and per-framework starters: see the [cookbooks](https://github.com/choaticpixels/api_services/tree/main/cookbooks). The remote also serves a landing page at `/`, `/llms.txt`, an MCP server card at `/.well-known/mcp/server-card.json`, and aggregate per-tool call counts at `/stats` (counts only; no arguments or IPs).
+Claude Desktop / Cursor / VS Code config and per-framework starters: see the [cookbooks](cookbooks/). The remote also serves a landing page at `/`, `/llms.txt`, an MCP server card at `/.well-known/mcp/server-card.json`, and aggregate per-tool call counts at `/stats` (counts only; no arguments or IPs).
 
 ## Prompts
 
