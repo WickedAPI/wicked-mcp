@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { normalizeIp } from "../dist/clientIp.js";
 import { rateLimited } from "../dist/rateLimit.js";
 import { __test } from "../dist/suite.js";
-import { isClientAbort, scrubEvent } from "../dist/observability.js";
+import { isClientAbort, scrubEvent, scrubSpan, tracesRate } from "../dist/observability.js";
 
 test("normalizeIp: v4, mapped v6, /64 grouping, junk", () => {
   assert.equal(normalizeIp("203.0.113.9"), "203.0.113.9");
@@ -55,4 +55,25 @@ test("isClientAbort: client hang-ups are noise, real errors are not", () => {
   assert.equal(isClientAbort(new Error("No service specs loaded")), false);
   assert.equal(isClientAbort(new TypeError("boom")), false);
   assert.equal(isClientAbort(undefined), false);
+});
+
+test("scrubSpan: strips query strings and groups unknown paths under one name", () => {
+  const known = scrubSpan({ name: "GET", is_segment: true, attributes: { "sentry.op": "http.server", "url.path": "/health", "http.request.method": "GET", "url.full": "http://x/health?secret=1", "url.query": "secret=1" } });
+  assert.equal(known.name, "GET /health");
+  assert.equal(known.attributes["url.full"], "http://x/health");
+  assert.equal(known.attributes["url.query"], undefined);
+  const scanner = scrubSpan({ name: "GET", is_segment: true, attributes: { "sentry.op": "http.server", "url.path": "/wp-admin/setup.php", "http.request.method": "GET" } });
+  assert.equal(scanner.name, "GET (other)");
+  assert.equal(scanner.attributes["sentry.segment.name"], "GET (other)");
+  const child = scrubSpan({ name: "db", is_segment: false, attributes: { "url.full": "https://a.b/c?token=1" } });
+  assert.equal(child.name, "db");
+  assert.equal(child.attributes["url.full"], "https://a.b/c");
+});
+
+test("tracesRate: defaults to 0.1, clamps, 0 disables", () => {
+  assert.equal(tracesRate(undefined), 0.1);
+  assert.equal(tracesRate(""), 0.1);
+  assert.equal(tracesRate("0"), 0);
+  assert.equal(tracesRate("5"), 1);
+  assert.equal(tracesRate("abc"), 0.1);
 });

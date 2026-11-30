@@ -2,9 +2,11 @@
 // stdio build (src/index.ts, shipped via npm and .mcpb) never imports this, so
 // nothing is ever reported from users' own machines.
 //
-// Errors only: no tracing, no request bodies. MCP tool arguments can carry
-// wallet signatures and Wicked Memory content, so events are scrubbed of
-// anything request-shaped before they leave the process.
+// Errors plus sampled request traces (counts, status codes, latency: the usage
+// numbers on the Sentry dashboards). No request bodies. MCP tool arguments can
+// carry wallet signatures and Wicked Memory content, so errors AND request spans
+// are scrubbed of anything request-shaped before they leave the process.
+// Must run before the app's own imports load: see src/instrument.ts.
 import * as Sentry from "@sentry/node";
 
 const SENSITIVE_HEADERS = new Set([
@@ -38,14 +40,52 @@ export function scrubEvent<T extends Sentry.ErrorEvent>(event: T): T {
   return event;
 }
 
+// Span attributes that can carry a query string or fragment.
+const URL_KEYS = ["url.full", "http.url", "http.target", "url.query", "http.query", "url.fragment", "http.fragment"];
+// The only paths this server serves. Anything else is a scanner/bot probing random URLs: grouping those
+// under one name keeps the dashboards readable (and a path can itself be sensitive).
+const ROUTES = new Set(["/", "/health", "/mcp", "/llms.txt", "/stats", "/.well-known/mcp.json", "/.well-known/mcp/server-card.json"]);
+
+type SpanLike = { name: string; is_segment: boolean; attributes: Record<string, unknown> };
+
+/** Scrub one streamed span (SDK v11 sends traces as spans, so there is no beforeSendTransaction).
+ *  Same guarantees as scrubEvent: no query strings or fragments, and a bounded set of request names. */
+export function scrubSpan<T extends SpanLike>(span: T): T {
+  const a = span.attributes ?? {};
+  for (const k of URL_KEYS) {
+    const v = a[k];
+    if (typeof v !== "string") continue;
+    if (k === "url.query" || k === "http.query" || k === "url.fragment" || k === "http.fragment") delete a[k];
+    else a[k] = v.split("?")[0].split("#")[0];
+  }
+  if (span.is_segment && a["sentry.op"] === "http.server") {
+    const path = typeof a["url.path"] === "string" ? (a["url.path"] as string) : "";
+    const method = typeof a["http.request.method"] === "string" ? (a["http.request.method"] as string) : span.name;
+    const name = `${method} ${ROUTES.has(path) ? path : "(other)"}`;
+    span.name = name;
+    a["sentry.segment.name"] = name;
+  }
+  return span;
+}
+
+/** Fraction of requests traced. Override with SENTRY_TRACES_SAMPLE_RATE (0 turns tracing off). */
+export function tracesRate(raw = process.env.SENTRY_TRACES_SAMPLE_RATE): number {
+  const n = raw === undefined || raw === "" ? 0.1 : Number(raw);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0.1;
+}
+
+let initialized = false;
+
 export function initSentry(version: string): boolean {
   const dsn = process.env.SENTRY_DSN;
   if (!dsn) return false;
+  if (initialized) return true;
+  initialized = true;
   Sentry.init({
     dsn,
     environment: process.env.SENTRY_ENVIRONMENT || "production",
     release: `wicked-mcp@${version}`,
-    tracesSampleRate: 0,
+    tracesSampleRate: tracesRate(),
     // v11 collects headers, bodies, query strings and stack-frame variables by
     // default. Turn everything off; beforeSend below is defense in depth.
     dataCollection: {
@@ -60,6 +100,7 @@ export function initSentry(version: string): boolean {
     },
     // Backstop: drop client disconnects that surface through Sentry's own instrumentation, then scrub.
     beforeSend: (event, hint) => (isClientAbort(hint?.originalException) ? null : scrubEvent(event)),
+    beforeSendSpan: (span) => scrubSpan(span),
   });
   return true;
 }
