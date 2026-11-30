@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizeIp } from "../dist/clientIp.js";
+import { relaxProtocolHeader } from "../dist/protocol.js";
 import { rateLimited } from "../dist/rateLimit.js";
 import { __test } from "../dist/suite.js";
 import { isClientAbort, scrubEvent, scrubSpan, tracesRate } from "../dist/observability.js";
@@ -76,4 +77,18 @@ test("tracesRate: defaults to 0.1, clamps, 0 disables", () => {
   assert.equal(tracesRate("0"), 0);
   assert.equal(tracesRate("5"), 1);
   assert.equal(tracesRate("abc"), 0.1);
+});
+
+test("relaxProtocolHeader: newer well-formed versions are served, known and malformed ones are untouched", () => {
+  const h = { "mcp-protocol-version": "2026-06-30" };
+  const raw = ["Host", "x", "MCP-Protocol-Version", "2026-06-30"];
+  assert.equal(relaxProtocolHeader({ headers: h, rawHeaders: raw }), "2026-06-30");
+  assert.equal(h["mcp-protocol-version"], "2025-11-25");
+  assert.equal(raw[3], "2025-11-25");
+  for (const v of ["2025-11-25", "2025-03-26", "2024-11-05", "2020-01-01", "garbage", "2026-6-1", ""]) {
+    const x = { "mcp-protocol-version": v };
+    assert.equal(relaxProtocolHeader({ headers: x }), undefined);
+    assert.equal(x["mcp-protocol-version"], v);
+  }
+  assert.equal(relaxProtocolHeader({ headers: {} }), undefined);
 });

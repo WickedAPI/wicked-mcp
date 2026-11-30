@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.7
+- The hosted server no longer turns away clients on a newer MCP spec than the SDK knows. A well-formed `mcp-protocol-version` header newer than 2025-11-25 used to get a 400 "Unsupported protocol version"; it is now served as 2025-11-25 (what `initialize` already negotiates). Malformed values still get the 400.
+
 ## 0.7.6
 - New tool `registry_check_tool`: a free pre-payment check an agent can run on a tool or URL before paying for it (Wicked Registry).
 
