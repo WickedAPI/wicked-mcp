@@ -53,6 +53,17 @@ test("rejects bad Host, non-POST and unknown paths; /health is open", async () =
   assert.equal(status, 421);
 });
 
+test("clients on a newer MCP spec than the SDK are served, not turned away with a 400", async () => {
+  const post = (version, method = "tools/list") =>
+    fetch(`http://localhost:${PORT}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": version },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: {} }),
+    });
+  for (const v of ["2025-11-25", "2026-03-01", "2026-12-31"]) assert.equal((await post(v)).status, 200, `version ${v}`);
+  assert.equal((await post("not-a-version")).status, 400);
+});
+
 test("front door: landing page, llms.txt, server card, prompts and usage stats", async () => {
   const base = `http://localhost:${PORT}`;
   const html = await (await fetch(`${base}/`)).text();

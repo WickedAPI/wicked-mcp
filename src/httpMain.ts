@@ -9,6 +9,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { clientKey } from "./clientIp.js";
 import { fairSnapshot, withClient } from "./fair.js";
 import { rateLimited } from "./rateLimit.js";
+import { relaxProtocolHeader } from "./protocol.js";
 import { ICONS } from "./icons.js";
 import { landingHtml, llmsTxt, serverCard } from "./landing.js";
 import { knownTools, usageHooks, usageSnapshot } from "./usage.js";
@@ -98,6 +99,8 @@ async function main() {
 
     try {
       const body = await readJson(req);
+      const newer = relaxProtocolHeader(req);
+      if (newer) console.error(`[wickedapi-mcp] client sent newer mcp-protocol-version ${newer}; serving it as the newest supported`);
       const { server } = buildServer(world, usageHooks);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
       res.on("close", () => {
