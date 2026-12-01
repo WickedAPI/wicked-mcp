@@ -14,7 +14,6 @@ const GROUPS: { id: string; label: string; prefix?: string; blurb: string }[] = 
   { id: "sanity", label: "Wicked Sanity", prefix: "sanity_", blurb: "Hallucination check against your source or live web evidence." },
   { id: "memory", label: "Wicked Memory", prefix: "memory_", blurb: "Persistent, wallet-scoped agent memory with semantic search." },
   { id: "filings", label: "Filings Oracle", prefix: "filings_", blurb: "Real-time SEC alerts: 8-K events classified by item, Form 4 insider trades, 13D/13G, 10-K, 10-Q." },
-  { id: "wallet", label: "Wallet Oracle", prefix: "wallet_", blurb: "Counterparty check: OFAC sanctions, malicious-address flags and on-chain profile for any EVM wallet." },
   { id: "paywall", label: "x402 Paywall", prefix: "paywall_", blurb: "Put any endpoint behind pay-per-call USDC." },
 ];
 

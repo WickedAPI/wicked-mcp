@@ -121,7 +121,7 @@ export function registerSuitePrompts(server: McpServer) {
     "counterparty_check",
     {
       title: "Check a counterparty before you pay",
-      description: "Screen a wallet or contract before sending funds: OFAC sanctions, malicious-address flags, and (if it is an agent) its identity and stake.",
+      description: "Look up a wallet or contract before sending funds: on-chain activity and, if it is an agent, its identity and stake.",
       argsSchema: { address: z.string().describe("The 0x wallet or contract address you are about to transact with.") },
     },
     ({ address }) => ({
@@ -131,14 +131,12 @@ export function registerSuitePrompts(server: McpServer) {
           `Before I send anything to ${address}, screen it with real data - never guess:
 
 ` +
-            `1. Call \`wallet_sanctions_check\` (free) with the address. Report whether it is on the OFAC SDN list and the sanctioned entity if so.
+            `1. Call \`chain_nonce\` and \`wallet_portfolio\` for the address. Report whether it is an active account or empty, and what it holds. Note that no sanctions screening is included.
 ` +
-            `2. Call \`wallet_check\` for the broader pre-transaction check (malicious-address flags and on-chain signals). If it returns http_status 402, show me the price from payment_required and continue with what is free.
-` +
-            `3. If this address is an agent I might deal with repeatedly, also call \`identity_status\` and \`reputation_status\` for it (a 404 from reputation means never registered, not an error).
+            `2. If this address is an agent I might deal with repeatedly, also call \`identity_status\` and \`reputation_status\` for it (a 404 from reputation means never registered, not an error).
 
 ` +
-            `Summarize: sanctioned or not, any flags, and what is unknown. These are signals, not a guarantee.`
+            `Summarize: activity, holdings, any agent identity or reputation, and what is unknown. These are signals, not a guarantee.`
         ),
       ],
     })

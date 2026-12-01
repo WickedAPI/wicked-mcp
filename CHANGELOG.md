@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Removed the Wallet Oracle tools `wallet_check` and `wallet_sanctions_check`; the service was retired (wallet.wickedapi.com returns 410). `wallet_portfolio` (Trading Data API) is unchanged. The `counterparty_check` prompt now uses on-chain reads plus Identity and Reputation.
+
 ## 0.7.7
 - The hosted server no longer turns away clients on a newer MCP spec than the SDK knows. A well-formed `mcp-protocol-version` header newer than 2025-11-25 used to get a 400 "Unsupported protocol version"; it is now served as 2025-11-25 (what `initialize` already negotiates). Malformed values still get the 400.
 

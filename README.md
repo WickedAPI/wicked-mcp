@@ -15,7 +15,6 @@ MCP server for the whole [Wicked](https://wickedapi.com) suite — trading data,
 | [Token Risk Oracle](https://token-risk-oracle.wickedapi.com) | 1 (`token_risk`) | 100% free, no key |
 | [Broker Sync API](https://broker-sync-api.wickedapi.com) | 6 (`broker_sync_*`) | API key or x402 |
 | [Filings Oracle](https://filings.wickedapi.com) | 7 (`filings_search`, `filings_8k_events`, `filings_insider_trades`, `filings_insider_summary`, …) | freshness + preview free; rest key or x402 |
-| [Wallet Oracle](https://wallet.wickedapi.com) | 2 (`wallet_sanctions_check`, `wallet_check`) | OFAC sanctions lookup free; full check key or x402 |
 | [Wicked Reputation](https://stake.wickedapi.com) | 5 (`reputation_*`) | free, no key |
 | [Wicked Registry](https://registry.wickedapi.com) | 6 (`registry_*`) | search/detail: key or x402; featured/badge/report free; register needs your signature |
 | [Wicked Identity](https://verify.wickedapi.com) | 8 (`identity_*`) | no wallet? start with `identity_sandbox_register` (no signing); free test key via `identity_get_test_key`; real-wallet calls need your signature over a nonce |
@@ -103,7 +102,7 @@ One-click workflows that chain real tool calls (Claude Desktop and other prompt-
 - **`verify_agent`** (`wallet`) — Identity assertion + Reputation stake/tier before you transact with an agent.
 - **`find_reliable_tool`** (`need`, optional `category`, `min_score`) — Registry search by real uptime/latency/schema scores.
 - **`agent_memory_guide`** (`wallet`, `task`) — the two-step signed Memory flow, explained to the model.
-- **`counterparty_check`** (`address`) — OFAC screening and wallet risk (plus Identity/Reputation) before you pay someone.
+- **`counterparty_check`** (`address`) — Identity and Reputation lookup plus on-chain activity before you pay someone.
 - **`insider_watch`** (`ticker`, optional `days`) — insider trades, insider summary and 8-K events for a stock.
 - **`trade_idea_check`** (`symbol`, optional `timeframe`) — verdict, volatility, positioning and news for a trade idea.
 
