@@ -27,7 +27,6 @@ const SERVICES: ServiceDef[] = [
   { id: "token_risk", name: "Token Risk Oracle", baseUrl: envUrl("WICKEDAPI_TOKEN_RISK_URL", "https://token-risk-oracle.wickedapi.com") },
   { id: "broker_sync", name: "Broker Sync API", baseUrl: envUrl("WICKEDAPI_BROKER_SYNC_URL", "https://broker-sync-api.wickedapi.com") },
   { id: "filings", name: "Filings Oracle", baseUrl: envUrl("WICKEDAPI_FILINGS_URL", "https://filings.wickedapi.com") },
-  { id: "wallet", name: "Wallet Oracle", baseUrl: envUrl("WICKEDAPI_WALLET_URL", "https://wallet.wickedapi.com") },
 ];
 const SHOWCASE_URL = envUrl("WICKEDAPI_SHOWCASE_URL", "https://wickedapi.com");
 
@@ -50,10 +49,6 @@ const TOOL_NAME_OVERRIDES: Record<string, Record<string, string>> = {
   },
   filings: {
     "GET /v1/filings": "filings_search",
-  },
-  wallet: {
-    "GET /v1/wallet-check": "wallet_check",
-    "GET /v1/sanctions-check": "wallet_sanctions_check",
   },
 };
 

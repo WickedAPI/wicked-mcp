@@ -66,8 +66,6 @@ const USAGE: Record<string, Usage> = {
   filings_insider_trades: { u: "you want individual Form 4 insider transactions, one row per trade.", n: "a per-ticker rollup (use filings_insider_summary)." },
   filings_insider_summary: { u: "you want a ticker's insider buying and selling rolled up over a window.", n: "the underlying trades (use filings_insider_trades)." },
   filings_filing: { u: "you have an accession number and want that one filing with parsed items and the SEC link.", n: "searching (use filings_search)." },
-  wallet_sanctions_check: { u: "you need a free yes/no on whether an address is on the OFAC SDN sanctions list.", n: "broader counterparty risk (use wallet_check)." },
-  wallet_check: { u: "you are about to transact and want a pre-transaction check of a wallet or contract: OFAC, malicious-address flags and on-chain signals.", n: "token contract safety (use token_risk)." },
   // --- Broker Sync (generated) ---
   broker_sync_register_user: { u: "you are onboarding a user and need a SnapTrade brokerage connection-portal URL.", n: "reading data for an already connected user." },
   broker_sync_connections: { u: "you want a user's connected brokerage accounts in a normalized shape.", n: "holdings (use broker_sync_positions) or cash (use broker_sync_balances)." },

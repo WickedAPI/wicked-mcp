@@ -25,7 +25,7 @@ test("serves every tool over streamable HTTP and answers a live call", async () 
   await c.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${PORT}/mcp`)));
   const { tools } = await c.listTools();
   assert.ok(tools.length >= 105, `expected >= 105 tools, got ${tools.length}`);
-  for (const n of ["reputation_leaderboard", "reputation_stake", "registry_key_info", "sanity_get_check", "identity_jwks", "memory_prepare", "paywall_signup", "filings_search", "wallet_check"]) {
+  for (const n of ["reputation_leaderboard", "reputation_stake", "registry_key_info", "sanity_get_check", "identity_jwks", "memory_prepare", "paywall_signup", "filings_search"]) {
     assert.ok(tools.some((t) => t.name === n), `missing tool ${n}`);
   }
   globalThis.__toolCount = tools.length;
