@@ -35,7 +35,7 @@ export function llmsTxt(tools: string[], version: string): string {
   return [
     "# Wicked MCP",
     "",
-    `> One MCP server for the whole Wicked suite: ${tools.length} tools across ${g.length} services - market data, on-chain reads, SEC filings alerts, wallet and sanctions checks, DeFi and token risk, brokerage sync, agent identity, reputation, tool registry, hallucination checks, persistent memory and x402 paywalls. Version ${version}.`,
+    `> One MCP server for the whole Wicked suite: ${tools.length} tools across ${g.length} services - market data, on-chain reads, SEC filings alerts, DeFi and token risk, brokerage sync, agent identity, reputation, tool registry, hallucination checks, persistent memory and x402 paywalls. Version ${version}.`,
     "",
     "## Connect",
     `- Remote (streamable HTTP, no install): ${SITE}/mcp`,

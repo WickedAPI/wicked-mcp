@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.9
+- Descriptions (package, registry entry, landing page) no longer mention wallet or sanctions checks, which were removed in 0.7.8.
+
 ## 0.7.8
 - Removed the Wallet Oracle tools `wallet_check` and `wallet_sanctions_check`; the service was retired (wallet.wickedapi.com returns 410). `wallet_portfolio` (Trading Data API) is unchanged. The `counterparty_check` prompt now uses on-chain reads plus Identity and Reputation.
 
