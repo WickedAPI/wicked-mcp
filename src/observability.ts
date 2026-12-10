@@ -25,6 +25,13 @@ export function isClientAbort(err: unknown): boolean {
   return e?.message === "aborted" || e?.code === "ECONNRESET" || e?.code === "ERR_STREAM_PREMATURE_CLOSE";
 }
 
+/** The MCP transport rejects malformed client requests with "Bad Request: ..." (unsupported protocol version,
+ *  missing headers, ...). Scanners and old clients cause these constantly; they are 400s, never server faults. */
+export function isClientProtocolError(err: unknown): boolean {
+  const m = (err as { message?: string } | null | undefined)?.message;
+  return typeof m === "string" && /^Bad Request:/i.test(m);
+}
+
 export function scrubEvent<T extends Sentry.ErrorEvent>(event: T): T {
   const req = event.request;
   if (req) {
@@ -99,7 +106,7 @@ export function initSentry(version: string): boolean {
       queues: false,
     },
     // Backstop: drop client disconnects that surface through Sentry's own instrumentation, then scrub.
-    beforeSend: (event, hint) => (isClientAbort(hint?.originalException) ? null : scrubEvent(event)),
+    beforeSend: (event, hint) => (isClientAbort(hint?.originalException) || isClientProtocolError(hint?.originalException) ? null : scrubEvent(event)),
     beforeSendSpan: (span) => scrubSpan(span),
   });
   return true;
