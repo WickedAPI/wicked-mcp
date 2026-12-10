@@ -15,7 +15,7 @@ import { landingHtml, llmsTxt, serverCard } from "./landing.js";
 import { knownTools, usageHooks, usageSnapshot } from "./usage.js";
 import { buildServer, loadWorld, SERVER_VERSION } from "./server.js";
 import { configuredKeys } from "./suite.js";
-import { captureServerError, flushSentry, isClientAbort } from "./observability.js";
+import { captureServerError, flushSentry, isClientAbort, isClientProtocolError } from "./observability.js";
 
 // Sentry is initialised in src/instrument.ts, which src/http.ts loads before this module.
 
@@ -112,7 +112,7 @@ async function main() {
       await withClient(clientKey(req), () => transport.handleRequest(req, res, body));
     } catch (err) {
       if (isClientAbort(err)) return; // the caller hung up mid-request: nothing to report or answer
-      const status = (err as { status?: number }).status ?? 500;
+      const status = isClientProtocolError(err) ? 400 : (err as { status?: number }).status ?? 500;
       // Only server faults: 4xx here are client mistakes (bad JSON, oversized body).
       if (status >= 500) captureServerError(err, { path: url.pathname, method: req.method });
       if (!res.headersSent) {

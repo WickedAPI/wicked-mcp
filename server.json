@@ -3,7 +3,7 @@
   "name": "io.github.WickedAPI/wicked-mcp",
   "title": "Wicked MCP",
   "description": "Whole Wicked suite for agents: market data, SEC filings, DeFi and token risk, identity, memory.",
-  "version": "1.6.9",
+  "version": "1.6.10",
   "websiteUrl": "https://mcp.wickedapi.com",
   "repository": {
     "url": "https://github.com/WickedAPI/wicked-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "@wickedlabs/wicked-mcp",
-      "version": "0.7.9",
+      "version": "0.7.10",
       "transport": {
         "type": "stdio"
       },

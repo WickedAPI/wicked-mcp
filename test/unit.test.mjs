@@ -4,7 +4,7 @@ import { normalizeIp } from "../dist/clientIp.js";
 import { relaxProtocolHeader } from "../dist/protocol.js";
 import { rateLimited } from "../dist/rateLimit.js";
 import { __test } from "../dist/suite.js";
-import { isClientAbort, scrubEvent, scrubSpan, tracesRate } from "../dist/observability.js";
+import { isClientAbort, isClientProtocolError, scrubEvent, scrubSpan, tracesRate } from "../dist/observability.js";
 
 test("normalizeIp: v4, mapped v6, /64 grouping, junk", () => {
   assert.equal(normalizeIp("203.0.113.9"), "203.0.113.9");
@@ -47,6 +47,13 @@ test("scrubEvent: drops request bodies and redacts auth headers", () => {
   assert.equal(out.request.headers["X-API-Key"], "[redacted]");
   assert.equal(out.request.headers["payment-signature"], "[redacted]");
   assert.equal(out.request.headers["user-agent"], "ua");
+});
+
+test("isClientProtocolError: transport 'Bad Request' rejections are client noise", () => {
+  assert.equal(isClientProtocolError(new Error("Bad Request: Unsupported protocol version: 1999-01-01 (supported versions: 2025-06-18)")), true);
+  assert.equal(isClientProtocolError(new Error("Bad Request: Mcp-Session-Id header is required")), true);
+  assert.equal(isClientProtocolError(new Error("No service specs loaded")), false);
+  assert.equal(isClientProtocolError(undefined), false);
 });
 
 test("isClientAbort: client hang-ups are noise, real errors are not", () => {
