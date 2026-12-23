@@ -4,6 +4,7 @@ import { registerSuiteTools } from "./suite.js";
 import { registerSuitePrompts } from "./prompts.js";
 import { instrument, type ToolHooks } from "./usage.js";
 import { decorateRegistry } from "./toolMeta.js";
+import { acceptPayments, enableAutoPay, upstreamFetch } from "./payment.js";
 
 // --- Service registry -------------------------------------------------
 // One entry per live WickedAPI service. "trading" is the original
@@ -78,33 +79,6 @@ interface OpenApiDoc {
   paths: Record<string, Record<string, OpenApiOp>>;
 }
 
-// If a funded Base-mainnet wallet key is provided, every call auto-pays the
-// x402 402 challenge in USDC — no API key or signup needed at all. Loaded
-// lazily so a plain API-key setup never has to pull in viem/x402-fetch.
-async function buildFetcher(): Promise<typeof fetch> {
-  if (!PAYER_KEY) return fetch;
-  let deps;
-  try {
-    deps = await Promise.all([import("viem"), import("viem/accounts"), import("viem/chains"), import("x402-fetch")]);
-  } catch {
-    console.error(
-      "[wickedapi-mcp] WICKEDAPI_PAYER_PRIVATE_KEY is set, but the wallet-payment dependencies " +
-        "(viem, x402-fetch) aren't installed in this distribution. Falling back to plain fetch — " +
-        "calls without an API key will surface the 402 challenge instead of auto-paying. " +
-        "Use `npx @wickedlabs/wicked-mcp` for full auto-pay support."
-    );
-    return fetch;
-  }
-  const [{ createWalletClient, http }, { privateKeyToAccount }, { base }, { wrapFetchWithPayment }] = deps;
-  const account = privateKeyToAccount(PAYER_KEY as `0x${string}`);
-  const wallet = createWalletClient({ account, chain: base, transport: http() });
-  console.error(`[wickedapi-mcp] x402 auto-pay enabled — wallet ${account.address}`);
-  // x402-fetch's Signer type expects a client extended with viem's public
-  // actions; the proven pattern in scripts/x402-bot-test.mjs passes a plain
-  // wallet client the same way — cast rather than pull in publicActions.
-  return wrapFetchWithPayment(fetch, wallet as any) as unknown as typeof fetch;
-}
-
 function pathSlug(openapiPath: string): string {
   return openapiPath
     .replace(/^\/v1\//, "")
@@ -169,9 +143,12 @@ async function loadStatusCatalog(service: ServiceDef): Promise<StatusCatalog> {
 }
 
 // tool name -> true when the endpoint is priced/keyed, false when free. Read by toolMeta.
-const PRICED = new Map<string, boolean>();
+const PRICED = new Map<string, boolean>(
+  // Hand-written suite tools that answer 402 unpaid; generated tools are filled in from each service's /v1/status.
+  ["registry_search_tools", "registry_tool_detail", "identity_status", "sanity_check", "sanity_check_batch", "memory_search", "paywall_demo_weather"].map((n) => [n, true])
+);
 
-function registerServiceTools(server: McpServer, service: ServiceDef, doc: OpenApiDoc, doFetch: typeof fetch, status: StatusCatalog = {}): number {
+function registerServiceTools(server: McpServer, service: ServiceDef, doc: OpenApiDoc, status: StatusCatalog = {}): number {
   let registered = 0;
   for (const [openapiPath, methods] of Object.entries(doc.paths)) {
     if (!openapiPath.startsWith("/v1/") || openapiPath === "/v1/status") continue; // /v1/status is a resource instead
@@ -234,7 +211,7 @@ function registerServiceTools(server: McpServer, service: ServiceDef, doc: OpenA
             init.body = JSON.stringify(bodyObj);
           }
 
-          const r = await doFetch(url.toString(), init);
+          const r = await upstreamFetch(url.toString(), init);
           const text = await r.text();
           let body: unknown;
           try {
@@ -442,19 +419,18 @@ function registerPrompts(server: McpServer) {
 }
 
 
-export const SERVER_VERSION = "0.7.10";
+export const SERVER_VERSION = "0.8.0";
 
 // Everything expensive or network-bound happens once, in loadWorld(): the
 // payer-wallet fetcher and the OpenAPI specs of the generated services.
 // buildServer() is then synchronous and cheap, so the stateless HTTP
 // transport can create a fresh McpServer per request.
 export interface WickedWorld {
-  doFetch: typeof fetch;
   specs: { service: ServiceDef; doc: OpenApiDoc; status: StatusCatalog }[];
 }
 
 export async function loadWorld(): Promise<WickedWorld> {
-  const doFetch = await buildFetcher();
+  if (PAYER_KEY) await enableAutoPay(PAYER_KEY);
   const specs: WickedWorld["specs"] = [];
   for (const service of SERVICES) {
     const doc = await loadServiceSpec(service);
@@ -463,17 +439,31 @@ export async function loadWorld(): Promise<WickedWorld> {
   if (specs.length === 0) {
     throw new Error("No service specs loaded - check network access and WICKEDAPI_*_URL overrides.");
   }
-  return { doFetch, specs };
+  return { specs };
+}
+
+/** Re-read every service's spec so endpoints added after boot appear. A service that fails to answer keeps its old one. */
+export async function refreshWorld(world: WickedWorld): Promise<void> {
+  for (const service of SERVICES) {
+    const doc = await loadServiceSpec(service);
+    if (!doc) continue;
+    const status = await loadStatusCatalog(service);
+    const i = world.specs.findIndex((s) => s.service.id === service.id);
+    const next = { service, doc, status: Object.keys(status).length ? status : (world.specs[i]?.status ?? {}) };
+    if (i === -1) world.specs.push(next);
+    else world.specs[i] = next;
+  }
 }
 
 export function buildServer(world: WickedWorld, hooks?: ToolHooks): { server: McpServer; summary: string } {
   const server = new McpServer({ name: "wickedapi", version: SERVER_VERSION });
   decorateRegistry(server, (tool) => PRICED.get(tool));
   if (hooks) instrument(server as any, hooks);
+  acceptPayments(server as any, (tool) => PRICED.get(tool));
   let totalTools = 0;
   const loaded: string[] = [];
   for (const { service, doc, status } of world.specs) {
-    totalTools += registerServiceTools(server, service, doc, world.doFetch, status);
+    totalTools += registerServiceTools(server, service, doc, status);
     loaded.push(service.name);
   }
   // Reputation, Registry, Identity, Sanity, Memory and Paywall use hand-written

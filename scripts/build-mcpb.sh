@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rebuilds the .mcpb bundle for Smithery/desktop-extension distribution.
 # Uses a separate lean install (SDK + zod only) so the bundle stays small —
-# the optional payer-wallet deps (viem, x402-fetch) are npx/npm-only and
-# degrade gracefully at runtime if missing (see buildFetcher() in src/index.ts).
+# the optional payer-wallet deps (viem, @x402/*) are npx/npm-only and
+# degrade gracefully at runtime if missing (see enableAutoPay() in src/payment.ts).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

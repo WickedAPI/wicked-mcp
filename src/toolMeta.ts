@@ -124,6 +124,16 @@ const USAGE: Record<string, Usage> = {
   memory_deletions: { u: "you want your audit log of deletions (ids, times, reasons, never content).", n: "recovering content, which is gone." },
   // --- Paywall ---
   paywall_demo_weather: { u: "you want to see a real x402 payment challenge from a paywalled route (price, network, payTo) without creating anything.", n: "setting up your own paywall (use paywall_signup then paywall_create_route)." },
+  answer: { u: "you have a question that needs current web information and want a short answer with sources.", n: "raw search results (use web_search)." },
+  docs: { u: "you need current documentation for a software package before writing code against it.", n: "general web questions (use answer)." },
+  extract: { u: "you have a URL and want its readable text or markdown.", n: "finding pages (use web_search)." },
+  injection_check: { u: "you are about to act on text or a web page from an untrusted source.", n: "checking factual claims (use sanity_check)." },
+  derivatives_snapshot: { u: "you want funding, open interest, basis, positioning and liquidations across exchanges in one call.", n: "a single metric (use funding_oi, basis or liquidations)." },
+  memory_export: { u: "you want a backup of your memories or to move them.", n: "finding one memory (use memory_search)." },
+  memory_import: { u: "you are restoring an earlier memory_export.", n: "storing a new memory (use memory_store)." },
+  memory_pro_status: { u: "you have a Memory Pro key and want its plan and usage.", n: "linking a wallet (use memory_pro_link)." },
+  memory_pro_link: { u: "you bought Memory Pro and need to attach a wallet, or changed wallets.", n: "checking the plan (use memory_pro_status)." },
+  paywall_instant: { u: "you want to charge for an existing API right away without creating an account first.", n: "adding routes to an existing tenant (use paywall_create_route)." },
   paywall_signup: { u: "you want a paywall tenant account and its API key (shown once).", n: "managing routes of an existing tenant." },
   paywall_get_tenant: { u: "you want your tenant record (name, slug, key hint).", n: "route management." },
   paywall_list_routes: { u: "you want your paywalled routes and their prices.", n: "earnings (use paywall_list_settlements)." },
@@ -140,7 +150,7 @@ const WRITES = new Set([
   "identity_get_nonce", "identity_register", "identity_get_challenge", "identity_submit_response", "identity_sandbox_register", "identity_get_test_key",
   "reputation_get_nonce", "reputation_register", "reputation_stake", "reputation_unstake", "reputation_withdraw",
   "sanity_check", "sanity_check_batch", "memory_store", "memory_update",
-  "paywall_signup", "paywall_create_route", "paywall_import_routes", "paywall_update_route",
+  "paywall_signup", "paywall_instant", "memory_import", "memory_pro_link", "paywall_create_route", "paywall_import_routes", "paywall_update_route",
 ]);
 const DESTRUCTIVE = new Set(["memory_delete", "paywall_delete_route", "registry_revoke_key", "reputation_unstake", "reputation_withdraw"]);
 const IDEMPOTENT_WRITES = new Set(["paywall_update_route", "paywall_delete_route", "registry_revoke_key"]);
@@ -171,7 +181,7 @@ function behavior(name: string, ctx: ToolContext): string {
   if (DESTRUCTIVE.has(name)) return "Behavior: DESTRUCTIVE and not reversible; confirm intent before calling.";
   if (WRITES.has(name)) return "Behavior: writes state upstream (not read-only); needs the credentials or wallet signature noted above where applicable.";
   if (ctx.priced === true) {
-    return "Behavior: read-only. Priced via x402 (USDC on Base) or free with WICKEDAPI_API_KEY; with neither, you get HTTP 402 with the decoded price in payment_required (a price quote, not a failure).";
+    return "Behavior: read-only. Priced via x402 (USDC on Base), or free with the service's API key. Unpaid, it returns the price; pay by calling again with _meta[\"x402/payment\"] or payment_signature.";
   }
   if (ctx.priced === false) return "Behavior: read-only and free; no key or payment needed.";
   return "Behavior: read-only.";
