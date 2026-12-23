@@ -13,7 +13,7 @@ import { relaxProtocolHeader } from "./protocol.js";
 import { ICONS } from "./icons.js";
 import { landingHtml, llmsTxt, serverCard } from "./landing.js";
 import { knownTools, usageHooks, usageSnapshot } from "./usage.js";
-import { buildServer, loadWorld, SERVER_VERSION } from "./server.js";
+import { buildServer, loadWorld, refreshWorld, SERVER_VERSION } from "./server.js";
 import { configuredKeys } from "./suite.js";
 import { captureServerError, flushSentry, isClientAbort, isClientProtocolError } from "./observability.js";
 
@@ -58,7 +58,16 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 async function main() {
   const world = await loadWorld();
   const { summary } = buildServer(world, { onRegister: usageHooks.onRegister });
-  const tools = [...knownTools];
+  let tools = [...knownTools];
+  setInterval(() => {
+    void refreshWorld(world)
+      .then(() => {
+        knownTools.clear();
+        buildServer(world, { onRegister: usageHooks.onRegister });
+        tools = [...knownTools];
+      })
+      .catch((err) => captureServerError(err, { path: "refresh" }));
+  }, Number(process.env.SPEC_REFRESH_MS) || 10 * 60_000).unref();
 
   const http = createServer(async (req, res) => {
     const url = new URL(req.url || "/", "http://x");

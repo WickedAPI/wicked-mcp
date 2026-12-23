@@ -46,7 +46,7 @@ export function instrument(server: { registerTool: (...a: any[]) => any }, hooks
       let isError = true;
       try {
         const result = await handler(...args);
-        isError = Boolean(result?.isError);
+        isError = Boolean(result?.isError) && !result?.structuredContent?.x402Version; // a price quote is not a failure
         return result;
       } finally {
         hooks.onToolCall?.(name, Date.now() - t0, isError);

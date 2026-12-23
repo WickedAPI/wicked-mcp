@@ -10,6 +10,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { callerIsPaying, upstreamFetch } from "./payment.js";
 import { cacheGet, cacheKeyOf, cacheSet, reserveOpenMode } from "./fair.js";
 
 const MIN = 60_000;
@@ -118,10 +119,10 @@ async function call(method: string, base: string, path: string, opts: ReqOpts = 
     const hit = cacheGet<Json>(cacheKey);
     if (hit) return { ...hit, cached: true };
   }
-  const refused = opts.gate?.();
+  const refused = callerIsPaying() ? undefined : opts.gate?.();
   if (refused) return refused;
   try {
-    const body = await finalize(await fetch(url.toString(), init));
+    const body = await finalize(await upstreamFetch(url.toString(), init));
     if (cacheKey && body.http_status === 200) cacheSet(cacheKey, body, opts.cacheTtlMs!);
     // These services answer 402 both when no key is sent and when a key is
     // rejected, so the status alone can't say which. Say what THIS server did
@@ -148,7 +149,7 @@ const addr = (wallet: string) => encodeURIComponent(wallet.toLowerCase());
 // and body bytes built here are identical for memory_prepare and the call
 // itself, so pass the same arguments to both.
 
-const MEMORY_OPS = ["store", "search", "get", "update", "history", "delete", "deletions"] as const;
+const MEMORY_OPS = ["store", "search", "get", "update", "history", "delete", "deletions", "export", "import", "pro_link"] as const;
 type MemoryOp = (typeof MEMORY_OPS)[number];
 const EMPTY_SHA256 = createHash("sha256").update("").digest("hex");
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -204,6 +205,17 @@ function memoryBuild(operation: string, params?: Record<string, unknown>): { met
     }
     case "deletions":
       return { method: "GET", path: "/memory-deletions" };
+    case "export": {
+      const q: Record<string, string> = {};
+      for (const k of ["limit", "cursor"]) if (k in p) q[k] = String(p[k]);
+      if ("include_superseded" in p) q.include_superseded = p.include_superseded ? "true" : "false";
+      return { method: "GET", path: Object.keys(q).length ? `/memories/export?${queryString(q)}` : "/memories/export" };
+    }
+    case "import":
+      if (!("memories" in p)) throw new Error("import requires memories");
+      return { method: "POST", path: "/memories/import", body: body(["memories"]) };
+    case "pro_link":
+      return { method: "POST", path: "/v1/pro/link", body: body(["move_from_previous"]) };
   }
 }
 
@@ -225,7 +237,7 @@ async function memoryCall(
   wallet: string,
   params: Record<string, unknown>,
   sig: { timestamp: string; nonce: string; signature: string },
-  paymentSignature?: string
+  apiKey?: string
 ): Promise<Json> {
   let built;
   try {
@@ -242,10 +254,10 @@ async function memoryCall(
   if (built.body !== undefined) headers["content-type"] = "application/json";
   if (operation === "search") {
     if (MEMORY_API_KEY) headers["x-api-key"] = MEMORY_API_KEY;
-    if (paymentSignature) headers["PAYMENT-SIGNATURE"] = paymentSignature;
   }
+  if (operation === "pro_link" && apiKey) headers["x-api-key"] = apiKey;
   try {
-    const res = await fetch(MEMORY_URL + built.path, {
+    const res = await upstreamFetch(MEMORY_URL + built.path, {
       method: built.method,
       headers,
       body: built.body,
@@ -598,7 +610,7 @@ export function registerSuiteTools(server: McpServer): number {
     "memory_prepare",
     'Wicked Memory step 1 of every call: returns the exact `message_to_sign`. Sign it with your own wallet (EIP-191 personal_sign), then call the matching memory_* tool with the SAME arguments plus the returned timestamp, nonce and your signature. Timestamp must be within 5 minutes; nonce is single-use, so prepare again for every call.',
     {
-      operation: z.string().describe('"store", "search", "get", "update", "history", "delete" or "deletions".'),
+      operation: z.string().describe('"store", "search", "get", "update", "history", "delete", "deletions", "export", "import" or "pro_link".'),
       wallet: z.string().describe("Your agent's 0x wallet address (memories are scoped to it)."),
       params: z.record(z.string(), z.unknown()).optional().describe('The arguments you will pass to the tool, by name, e.g. {"content":"...","tags":["a"]} or {"memory_id":"<uuid>"}.'),
     },
@@ -639,7 +651,7 @@ export function registerSuiteTools(server: McpServer): number {
   );
   tool(
     "memory_search",
-    "[Wicked Memory] Semantic search over YOUR memories only, ranked by real cosine similarity. The one metered call: free with MEMORY_API_KEY, otherwise http_status 402 with x402 v2 instructions under `payment_required` (0.001 USDC on Base) — pay, then call again with the SAME arguments (a 402 does not consume the nonce) plus payment_signature.",
+    "[Wicked Memory] Semantic search over YOUR memories only, ranked by real cosine similarity. The one metered call: free with MEMORY_API_KEY, otherwise it returns the price (0.001 USDC on Base). Pay, then call again with the SAME arguments (a 402 does not consume the nonce) plus _meta[\"x402/payment\"] or payment_signature.",
     {
       wallet: memWallet,
       q: z.string().describe("What to look for, in natural language."),
@@ -650,15 +662,13 @@ export function registerSuiteTools(server: McpServer): number {
       created_before: z.string().optional().describe("ISO-8601 upper bound."),
       as_of: z.string().optional().describe("ISO-8601 instant; search memory as it stood then."),
       include_superseded: z.coerce.boolean().optional().describe("Also search old, superseded versions."),
-      payment_signature: z.string().optional().describe("x402 payment payload (base64) for the keyless path."),
     },
     (a) =>
       memoryCall(
         "search",
         a.wallet,
         { q: a.q, limit: a.limit, tags: a.tags, created_after: a.created_after, created_before: a.created_before, as_of: a.as_of, include_superseded: a.include_superseded },
-        a,
-        a.payment_signature
+        a
       )
   );
   tool(
@@ -706,6 +716,42 @@ export function registerSuiteTools(server: McpServer): number {
     (a) => memoryCall("deletions", a.wallet, {}, a)
   );
 
+  tool(
+    "memory_export",
+    "[Wicked Memory] Export your memories in pages, for backup or moving. Pass meta.next_cursor back as cursor while meta.has_more. Run memory_prepare with operation 'export' and these same arguments first.",
+    {
+      wallet: memWallet,
+      ...sigShape,
+      limit: z.coerce.number().optional().describe("Up to 500, default 200."),
+      cursor: z.string().optional().describe("meta.next_cursor from the previous page."),
+      include_superseded: z.coerce.boolean().optional().describe("Include old versions (default true)."),
+    },
+    (a) => memoryCall("export", a.wallet, { limit: a.limit, cursor: a.cursor, include_superseded: a.include_superseded }, a)
+  );
+  tool(
+    "memory_import",
+    "[Wicked Memory] Restore memories from an export. Safe to repeat: ids you already hold are skipped. Run memory_prepare with operation 'import' and the same memories first.",
+    { wallet: memWallet, ...sigShape, memories: z.array(z.record(z.string(), z.unknown())).min(1).describe("Memory objects exactly as memory_export returned them.") },
+    (a) => memoryCall("import", a.wallet, { memories: a.memories }, a)
+  );
+  tool(
+    "memory_pro_status",
+    "[Wicked Memory] The Wicked Memory Pro plan and usage for a Pro key.",
+    { api_key: z.string().describe("Your Wicked Memory Pro key.") },
+    ({ api_key }) => call("GET", MEMORY_URL, "/v1/pro/me", { headers: keyHeader(api_key) })
+  );
+  tool(
+    "memory_pro_link",
+    "[Wicked Memory] Link a wallet to a Pro key, optionally moving the previous wallet's memories to it. Run memory_prepare with operation 'pro_link' first.",
+    {
+      wallet: memWallet,
+      api_key: z.string().describe("Your Wicked Memory Pro key."),
+      ...sigShape,
+      move_from_previous: z.coerce.boolean().optional().describe("Move the previously linked wallet's memories to this one."),
+    },
+    (a) => memoryCall("pro_link", a.wallet, { move_from_previous: a.move_from_previous }, a, a.api_key)
+  );
+
   // ---- x402 Paywall (tenant API; needs PAYWALL_API_KEY except signup) ----
   const routeShape = {
     price: z.string().describe('Decimal USD amount, e.g. "0.01" or "$0.01".'),
@@ -731,6 +777,16 @@ export function registerSuiteTools(server: McpServer): number {
       slug: z.string().describe("Lowercase a-z0-9 and hyphens, 2-40 chars; becomes your mount path prefix /{slug}."),
     },
     ({ name, slug }) => call("POST", PAYWALL_URL, "/signup", { json: { name, slug } })
+  );
+  tool(
+    "paywall_instant",
+    "[x402 Paywall] One call, no account: turn your https API into a pay-per-call USDC endpoint. Returns the paid URL and an apiKey shown once. 3 per hour per IP.",
+    {
+      upstreamUrl: z.string().describe("Public https URL of the API to monetize."),
+      price: z.string().describe('USD per call, 0.001 to 10, e.g. "0.01".'),
+      payTo: z.string().describe("Your payout wallet (0x…). Buyers pay it directly."),
+    },
+    ({ upstreamUrl, price, payTo }) => call("POST", PAYWALL_URL, "/instant", { json: { upstreamUrl, price, payTo } })
   );
   tool("paywall_get_tenant", "[x402 Paywall] Your tenant record (needs PAYWALL_API_KEY).", {}, () =>
     call("GET", PAYWALL_URL, "/tenants/me", { headers: bearer(PAYWALL_API_KEY) })

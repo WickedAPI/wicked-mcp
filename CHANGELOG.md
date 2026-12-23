@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- Paid tools can now be paid for through the MCP. Send the x402 payload in `_meta["x402/payment"]` (x402 MCP transport) or as `payment_signature`; the settlement comes back in `_meta["x402/payment-response"]`. An unpaid call returns a standard `PaymentRequired` result (`isError: true`).
+- Fixed local auto-pay, which crashed on every paid call (it used the x402 v1 library). It now covers every priced tool and never pays more than `WICKEDAPI_MAX_PRICE_USD` (default 0.05) per call.
+- The hosted server re-reads each service's spec every 10 minutes, so new endpoints appear without a restart.
+- New tools: `memory_export`, `memory_import`, `memory_pro_status`, `memory_pro_link`, `paywall_instant`.
+
 ## 0.7.9
 - Descriptions (package, registry entry, landing page) no longer mention wallet or sanctions checks, which were removed in 0.7.8.
 

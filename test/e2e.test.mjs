@@ -101,7 +101,9 @@ test("an unpaid priced call returns the decoded x402 price, not an empty error",
   assert.equal(body.http_status, 402);
   assert.ok(body.payment_required?.accepts?.length, "payment_required must be decoded from the Payment-Required header");
   assert.ok(body.how_to_pay);
-  assert.equal(r.isError, false, "a 402 is a price, not a tool failure");
+  assert.equal(r.isError, true, "the x402 MCP transport marks a payment challenge with isError");
+  assert.equal(r.structuredContent.x402Version, 2);
+  assert.ok(body.accepts?.length, "PaymentRequired must also be readable from the text content");
   await c.close();
 });
 
@@ -149,4 +151,21 @@ test("the landing page declares icons and the server serves them (directory list
     assert.equal(r.headers.get("content-type"), type);
     assert.ok((await r.arrayBuffer()).byteLength > 400, `${path} should not be empty`);
   }
+});
+
+test("a caller's payment is forwarded to the service, from _meta or payment_signature", async () => {
+  const c = new Client({ name: "e2e-pay", version: "1" });
+  await c.connect(new StreamableHTTPClientTransport(new URL(`http://localhost:${PORT}/mcp`)));
+  const quote = await c.callTool({ name: "atr", arguments: { symbol: "BTC" } });
+  const bogus = { x402Version: 2, accepted: quote.structuredContent.accepts[0], payload: { signature: "0x00", authorization: {} } };
+  for (const call of [
+    { name: "atr", arguments: { symbol: "BTC" }, _meta: { "x402/payment": bogus } },
+    { name: "atr", arguments: { symbol: "BTC", payment_signature: Buffer.from(JSON.stringify(bogus)).toString("base64") } },
+  ]) {
+    const r = await c.callTool(call);
+    // The service rejects the unsigned payload with its own reason, which proves it received it.
+    assert.equal(r.isError, true);
+    assert.notEqual(r.structuredContent.error, quote.structuredContent.error);
+  }
+  await c.close();
 });

@@ -21,7 +21,7 @@ Alt taglines:
 
 ## Short description (~200 chars, for cards/previews)
 
-Real-time trading data, DeFi protocol health, token scam/rug-checks, and brokerage sync for agents — 100+ tools, 6 resources, 3 workflow prompts. Configure one Base wallet key and it just works. No signup, no dashboard, no subscription.
+Real-time trading data, DeFi protocol health, token scam/rug-checks, and brokerage sync for agents — 100+ tools, 6 resources, 10 prompts. Configure one Base wallet key and it just works. No signup, no dashboard, no subscription.
 
 ---
 
@@ -43,7 +43,7 @@ Don't have a wallet handy? It still works. Call any priced tool with no credenti
 - **Wicked Memory** (8 tools) — persistent, wallet-scoped memory for agents: store, semantic search (real embeddings, ranked by cosine similarity), versioned history (updates never overwrite), and real hard delete. Writes are free; `memory_search` is the only metered call (free with a key, or 0.001 USDC via x402). Every call is signed by the agent's own wallet, so no other wallet can read its memories: `memory_prepare` returns the exact message to sign and this server never holds a key. Docs: [memory.wickedapi.com](https://memory.wickedapi.com).
 - **Broker Sync API** (6 tools) — real positions, balances, and transactions across 30+ brokerages through one normalized schema.
 
-**Plus 6 resources** (the platform directory, `llms.txt`, and each service's live endpoint catalog — readable without a tool call) **and 3 prompts** that chain tools into one-click workflows: `rug_check`, `vet_dependency`, `morning_briefing`.
+**Plus 6 resources** (the platform directory, `llms.txt`, and each service's live endpoint catalog — readable without a tool call) **and 10 prompts** that chain tools into one-click workflows: `rug_check`, `vet_dependency`, `morning_briefing`.
 
 **No fabricated data, ever.** If an upstream source fails, you get a real error — never a made-up number. That rule is enforced across every endpoint, every service.
 
