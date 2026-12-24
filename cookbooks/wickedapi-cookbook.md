@@ -225,7 +225,7 @@ Four calls, all free or a fraction of a cent, feeding one daily digest — no sc
 
 ## Go further
 
-- **MCP server**: [`wickedapi-mcp`](https://github.com/WickedAPI/wicked-mcp) on npm, the MCP registry, Glama and Smithery — 70 tools across every Wicked service, zero setup with a funded wallet.
+- **MCP server**: [`@wickedlabs/wicked-mcp`](https://github.com/WickedAPI/wicked-mcp) on npm, the MCP registry, and Glama — 120 tools across every Wicked service, zero setup with a funded wallet.
 - **Framework cookbooks**: [LangChain, CrewAI, LlamaIndex, ElizaOS](README.md) — one file each, under 60 seconds to wire in.
 - **Full specs**: every service publishes `/openapi.json` and interactive docs at `/docs`.
 

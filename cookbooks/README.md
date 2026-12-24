@@ -75,4 +75,4 @@ in the Python cookbooks. Full endpoint list, schemas, and pricing:
 
 If your framework speaks [MCP](https://modelcontextprotocol.io) natively (Claude,
 Cursor, and a growing list of others), skip the cookbooks entirely — install
-[`wickedapi-mcp`](https://github.com/WickedAPI/wicked-mcp) instead: `npx wickedapi-mcp`, zero code.
+[`@wickedlabs/wicked-mcp`](https://github.com/WickedAPI/wicked-mcp) instead: `npx @wickedlabs/wicked-mcp`, zero code.
