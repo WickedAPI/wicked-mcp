@@ -2,7 +2,6 @@
 
 [![WickedAPI/wicked-mcp MCP server](https://glama.ai/mcp/servers/WickedAPI/wicked-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WickedAPI/wicked-mcp)
 [![Wicked MCP MCP connector](https://glama.ai/mcp/connectors/io.github.WickedAPI/wicked-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.WickedAPI/wicked-mcp)
-[![smithery badge](https://smithery.ai/badge/wickedapi/wicked-mcp)](https://smithery.ai/servers/wickedapi/wicked-mcp)
 
 MCP server for the whole [Wicked](https://wickedapi.com) suite — trading data, DeFi protocol health, token safety, brokerage sync, agent identity, reputation, a tool-reliability registry, hallucination checks, persistent agent memory, and x402 paywalls, in one server.
 
@@ -36,7 +35,7 @@ An unpaid call to a priced tool returns an x402 `PaymentRequired` result. Three 
 
 ## Remote endpoint (no install)
 
-Also listed on [Glama](https://glama.ai/mcp/servers/WickedAPI/wicked-mcp), the official MCP Registry (`io.github.WickedAPI/wicked-mcp`) and [Smithery](https://smithery.ai/servers/wickedapi/wicked-mcp).
+Also listed on [Glama](https://glama.ai/mcp/servers/WickedAPI/wicked-mcp) and the official MCP Registry (`io.github.WickedAPI/wicked-mcp`).
 
 The same tools are served over streamable HTTP at **`https://mcp.wickedapi.com/mcp`** (stateless, rate-limited per IP; the public deployment carries no personal keys, so you pay per call as described under Paying for calls). Point any streamable-HTTP MCP client at it. To self-host, build the `Dockerfile` and run it with `node dist/http.js` (the image defaults to the stdio entry point), or `npm run build && npm run start:http`; see `.env.example` for `RATE_LIMIT_PER_MINUTE`, `ALLOWED_HOSTS` and `TRUSTED_CLIENT_IP_HEADER`.
 
