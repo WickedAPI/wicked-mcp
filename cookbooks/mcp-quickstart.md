@@ -1,11 +1,11 @@
 # Wicked MCP quickstart
 
-One MCP server gives your agent every Wicked service: **70 tools** across market
+One MCP server gives your agent every Wicked service: **120 tools** across market
 data, DeFi and token risk, brokerage sync, agent identity, reputation, a tool
 registry, hallucination checks, persistent memory and x402 paywalls. No signup.
 
 - Remote (nothing to install): `https://mcp.wickedapi.com/mcp`
-- Local (stdio, unlimited, supports your own keys or wallet): `npx -y wickedapi-mcp`
+- Local (stdio, unlimited, supports your own keys or wallet): `npx -y @wickedlabs/wicked-mcp`
 - Source: [github.com/WickedAPI/wicked-mcp](https://github.com/WickedAPI/wicked-mcp)
 
 ## 1. Connect
@@ -21,7 +21,7 @@ claude mcp add --transport http wicked https://mcp.wickedapi.com/mcp
   "mcpServers": {
     "wicked": {
       "command": "npx",
-      "args": ["-y", "wickedapi-mcp"],
+      "args": ["-y", "@wickedlabs/wicked-mcp"],
       "env": { "WICKEDAPI_API_KEY": "your-key-if-you-have-one" }
     }
   }
@@ -44,9 +44,9 @@ claude mcp add --transport http wicked https://mcp.wickedapi.com/mcp
 | "Is wallet `0x...` a verified agent, and what does it have staked?" | `verify_agent` prompt: Identity plus Reputation |
 | "Find me a reliable price-data tool." | `find_reliable_tool` prompt: Registry scores |
 
-The server also ships seven one-click prompts: `rug_check`, `vet_dependency`,
+The server also ships ten one-click prompts: `rug_check`, `vet_dependency`,
 `morning_briefing`, `fact_check`, `verify_agent`, `find_reliable_tool`,
-`agent_memory_guide`.
+`agent_memory_guide`, `counterparty_check`, `insider_watch`, `trade_idea_check`.
 
 ## 3. Paying (or not)
 
@@ -54,11 +54,11 @@ The server also ships seven one-click prompts: `rug_check`, `vet_dependency`,
 | --- | --- |
 | Nothing | Free tools work (Token Risk, Reputation, Registry featured/badge). Priced tools return the real **x402 payment challenge**: price, network, `payTo`. |
 | `WICKEDAPI_API_KEY` | Free, rate-limited access to the data services. |
-| `WICKEDAPI_PAYER_PRIVATE_KEY` (local only) | Every Trading, Protocol Health, Token Risk and Broker Sync call auto-pays about $0.001 in USDC on Base. |
+| `WICKEDAPI_PAYER_PRIVATE_KEY` (local only) | Every priced tool auto-pays in USDC on Base, never above `WICKEDAPI_MAX_PRICE_USD` (default 0.05) per call. There is no total spending limit. |
 | `REGISTRY_API_KEY`, `IDENTITY_API_KEY`, `SANITY_API_KEY`, `MEMORY_API_KEY` | Free tier for those services' paid calls. Without them you get the x402 v2 challenge. |
 
 The public remote carries no personal keys and is rate limited per IP. For
-heavy use, run `npx -y wickedapi-mcp` with your own key or wallet.
+heavy use, run `npx -y @wickedlabs/wicked-mcp` with your own key or wallet.
 
 ## 4. Tools that need your wallet's signature
 
