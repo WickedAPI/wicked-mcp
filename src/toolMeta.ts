@@ -47,7 +47,7 @@ const USAGE: Record<string, Usage> = {
   chain_ens: { u: "you need to resolve an ENS name to an address, or an address to its primary ENS name.", n: "non-ENS lookups." },
   chain_tx: { u: "you need the status and details of a transaction by hash.", n: "account-level data (use chain_balance or chain_nonce)." },
   wallet_portfolio: { u: "you want what a wallet holds in one call: native balance plus major ERC-20 tokens across supported chains.", n: "one specific token (use chain_token_balance) or counterparty risk (use wallet_check)." },
-  web_search: { u: "an agent needs fresh web results with titles, URLs and snippets.", n: "verifying a claim (use sanity_check with mode open)." },
+  web_search: { u: "an agent needs fresh web results with titles, URLs and snippets.", n: "verifying a claim against source text you already have (use sanity_check)." },
   crypto_news: { u: "you want the latest crypto headlines from major outlets, newest first.", n: "market data." },
   liquidations: { u: "you want recent forced liquidations on OKX USDT perpetuals for a coin, with side and size.", n: "liquidity pools (use liquidity_levels)." },
   // --- Protocol Health Oracle (generated) ---
@@ -110,7 +110,7 @@ const USAGE: Record<string, Usage> = {
   identity_sandbox_register: { u: "you have no wallet and want a sandbox identity to test the flow.", n: "production verification, which needs a real wallet signature." },
   identity_get_test_key: { u: "you are testing the Identity API and want a free test key for the sandbox.", n: "production use." },
   // --- Sanity ---
-  sanity_check: { u: "you must verify one claim before acting on it, either against source text you supply or against live web evidence.", n: "many claims at once (use sanity_check_batch)." },
+  sanity_check: { u: "you must verify one claim before acting on it, against source text you supply.", n: "many claims at once (use sanity_check_batch)." },
   sanity_check_batch: { u: "you have a multi-sentence output to verify against one shared context in a single call (up to 50 claims).", n: "a single claim (use sanity_check)." },
   sanity_get_check: { u: "you want to re-read an earlier check by its check_id.", n: "running a new check." },
   // --- Memory ---

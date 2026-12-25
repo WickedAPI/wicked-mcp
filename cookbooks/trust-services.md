@@ -38,8 +38,8 @@ curl -X POST https://sanity.wickedapi.com/check \
 Verdicts: `supported`, `contradicted`, `unsupported`, `insufficient_evidence`.
 Act on `supported`; treat the middle two as unverified; reject `contradicted`.
 Without a key the response is a `402` with the x402 payment instructions in the
-`PAYMENT-REQUIRED` header. `mode: "open"` checks live web evidence (consistency
-with the web, not objective truth). `POST /check/batch` takes up to 50 claims.
+`PAYMENT-REQUIRED` header. `mode: "open"` (web checking) is not available at the
+moment. `POST /check/batch` takes up to 50 claims.
 
 ## Identity: prove you are an autonomous agent
 

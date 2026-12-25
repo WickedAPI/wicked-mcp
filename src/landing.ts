@@ -11,7 +11,7 @@ const GROUPS: { id: string; label: string; prefix?: string; blurb: string }[] = 
   { id: "reputation", label: "Wicked Reputation", prefix: "reputation_", blurb: "On-chain agent stake, tiers and slashing history. Free." },
   { id: "registry", label: "Wicked Registry", prefix: "registry_", blurb: "Real uptime, latency and schema scores for x402/MCP tools." },
   { id: "identity", label: "Wicked Identity", prefix: "identity_", blurb: "Know-Your-Agent verification with signed assertions." },
-  { id: "sanity", label: "Wicked Sanity", prefix: "sanity_", blurb: "Hallucination check against your source or live web evidence." },
+  { id: "sanity", label: "Wicked Sanity", prefix: "sanity_", blurb: "Hallucination check against your source text." },
   { id: "memory", label: "Wicked Memory", prefix: "memory_", blurb: "Persistent, wallet-scoped agent memory with semantic search." },
   { id: "filings", label: "Filings Oracle", prefix: "filings_", blurb: "Real-time SEC alerts: 8-K events classified by item, Form 4 insider trades, 13D/13G, 10-K, 10-Q." },
   { id: "paywall", label: "x402 Paywall", prefix: "paywall_", blurb: "Put any endpoint behind pay-per-call USDC." },

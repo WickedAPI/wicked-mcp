@@ -582,7 +582,7 @@ export function registerSuiteTools(server: McpServer): number {
     .union([z.string(), z.array(z.string())])
     .optional()
     .describe('Source text the claim(s) must be faithful to. Required for mode "grounded".');
-  const modeShape = z.string().optional().describe('"grounded" (default; check against context) or "open" (check against live web evidence — consistency with the web, not objective truth).');
+  const modeShape = z.string().optional().describe('"grounded" (default and only available mode; check against context). "open" (web) mode is not available at the moment.');
   tool(
     "sanity_check",
     '[Wicked Sanity] Verify one claim before acting on it. Verdicts: supported | contradicted | unsupported | insufficient_evidence (see `data`). confidence_score is raw consistency (a "contradicted" verdict scores near 0). Policy: act on supported; treat unsupported/insufficient_evidence as unverified; reject contradicted. x402 or SANITY_API_KEY; 429 means a rate limit — see retry_after.',
