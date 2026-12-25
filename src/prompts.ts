@@ -12,10 +12,10 @@ export function registerSuitePrompts(server: McpServer) {
     "fact_check",
     {
       title: "Fact-check before acting",
-      description: "Split an answer into claims and verify each against your source text (or live web evidence) with Wicked Sanity before you rely on it.",
+      description: "Split an answer into claims and verify each against your source text with Wicked Sanity before you rely on it.",
       argsSchema: {
         output: z.string().describe("The text to check - an AI answer, summary or report."),
-        source: z.string().optional().describe("The source text the output must be faithful to. Omit to check against live web evidence instead."),
+        source: z.string().optional().describe("The source text the output must be faithful to. Required for checking: web checking is not available at the moment."),
       },
     },
     ({ output, source }) => ({
@@ -27,7 +27,8 @@ export function registerSuitePrompts(server: McpServer) {
             `2. Call \`sanity_check_batch\` once with all claims, ` +
             (source
               ? `mode="grounded" and context set to the source text below.\n`
-              : `mode="open" (no source supplied, so check against live web evidence).\n`) +
+              : `mode="grounded". No source text was supplied and web checking is not available: ` +
+                `ask me for the source before calling the tool.\n`) +
             `3. Report every claim with its exact verdict (supported / contradicted / unsupported / insufficient_evidence) ` +
             `and the evidence returned. Treat unsupported and insufficient_evidence as UNVERIFIED, and contradicted as wrong.\n` +
             `4. If the response has http_status 402, 429 or another error, say so plainly - do not guess verdicts.\n\n` +
