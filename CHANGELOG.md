@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 - Wicked Sanity open (web) mode is switched off upstream; `sanity_check`, `sanity_check_batch` and the `fact_check` prompt now ask for source text.
 
 ## 0.8.0
