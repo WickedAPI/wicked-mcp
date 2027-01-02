@@ -1,0 +1,30 @@
+# The hosted MCP server, as its own compose project. It joins the network the Wicked services and the
+# reverse proxy already run on, so the proxy reaches it as "mcp" and it reaches each service by name.
+name: wicked-mcp
+
+services:
+  mcp:
+    restart: unless-stopped
+    build: { context: .. }
+    # The tool list is built once at boot from each upstream openapi.json; wait for them so a cold start does not serve a partial set.
+    command: ["node", "-e", "const u=['api:3000','protocol-health:3100','token-risk:3200','broker-sync:3500','filings:3300'];(async()=>{for(const h of u){for(let i=0;i<90;i++){try{const r=await fetch('http://'+h+'/health');if(r.ok)break}catch{}await new Promise(r=>setTimeout(r,2000))}}await import('/app/dist/http.js')})()"]
+    environment:
+      SENTRY_DSN: ${SENTRY_DSN_MCP:-}
+      SENTRY_ENVIRONMENT: production
+      PORT: "8080"
+      ALLOWED_HOSTS: mcp.wickedapi.com,localhost:8080,127.0.0.1:8080
+      WICKEDAPI_BASE_URL: http://api:3000
+      WICKEDAPI_PROTOCOL_HEALTH_URL: http://protocol-health:3100
+      WICKEDAPI_TOKEN_RISK_URL: http://token-risk:3200
+      WICKEDAPI_BROKER_SYNC_URL: http://broker-sync:3500
+      WICKEDAPI_FILINGS_URL: http://filings:3300
+      SANITY_BASE_URL: http://sanity:5100
+      SANITY_API_KEY: ${SANITY_MCP_API_KEY:-}
+    networks:
+      wicked:
+        aliases: [mcp]
+
+networks:
+  wicked:
+    external: true
+    name: ${WICKED_NETWORK:-deploy_default}

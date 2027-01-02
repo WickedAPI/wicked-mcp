@@ -10,7 +10,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { callerIsPaying, upstreamFetch } from "./payment.js";
+import { callerIsPaying, publicAlias, upstreamFetch } from "./payment.js";
 import { cacheGet, cacheKeyOf, cacheSet, reserveOpenMode } from "./fair.js";
 
 const MIN = 60_000;
@@ -19,7 +19,9 @@ const MIN = 60_000;
 const sanityTtl = (mode?: string) => ((mode ?? "grounded") === "open" ? 10 * MIN : 60 * MIN);
 
 function envUrl(name: string, fallback: string): string {
-  return (process.env[name] || fallback).replace(/\/$/, "");
+  const url = (process.env[name] || fallback).replace(/\/$/, "");
+  publicAlias(url, fallback);
+  return url;
 }
 
 const REPUTATION_URL = envUrl("REPUTATION_BASE_URL", "https://stake.wickedapi.com");

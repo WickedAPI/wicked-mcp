@@ -4,7 +4,7 @@ import { registerSuiteTools } from "./suite.js";
 import { registerSuitePrompts } from "./prompts.js";
 import { instrument, type ToolHooks } from "./usage.js";
 import { decorateRegistry } from "./toolMeta.js";
-import { acceptPayments, enableAutoPay, upstreamFetch } from "./payment.js";
+import { acceptPayments, enableAutoPay, publicAlias, upstreamFetch } from "./payment.js";
 
 // --- Service registry -------------------------------------------------
 // One entry per live WickedAPI service. "trading" is the original
@@ -19,7 +19,9 @@ interface ServiceDef {
 }
 
 function envUrl(name: string, fallback: string): string {
-  return (process.env[name] || fallback).replace(/\/$/, "");
+  const url = (process.env[name] || fallback).replace(/\/$/, "");
+  publicAlias(url, fallback);
+  return url;
 }
 
 const SERVICES: ServiceDef[] = [
@@ -419,7 +421,7 @@ function registerPrompts(server: McpServer) {
 }
 
 
-export const SERVER_VERSION = "0.8.1";
+export const SERVER_VERSION = "0.8.2";
 
 // Everything expensive or network-bound happens once, in loadWorld(): the
 // payer-wallet fetcher and the OpenAPI specs of the generated services.

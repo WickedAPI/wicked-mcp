@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+- Price quotes from the hosted server now show each service's public address instead of the private one it was called on.
+- The hosted server deploys on its own, from `deploy/`.
+
 ## 0.8.1
 - Wicked Sanity open (web) mode is switched off upstream; `sanity_check`, `sanity_check_batch` and the `fact_check` prompt now ask for source text.
 

@@ -21,6 +21,21 @@ interface CallContext {
 const context = new AsyncLocalStorage<CallContext>();
 let autoPayFetch: typeof fetch | undefined;
 
+// The hosted server reaches the services on private addresses, and the services build their x402 resource URL from
+// the address they were called on. Callers must see the public one: it is what they record and discovery indexes.
+const aliases = new Map<string, string>();
+
+export function publicAlias(used: string, publicUrl: string): void {
+  if (used !== publicUrl) aliases.set(used, publicUrl);
+}
+
+function withPublicUrls<T>(value: T): T {
+  if (value === undefined || !aliases.size) return value;
+  let text = JSON.stringify(value);
+  for (const [used, publicUrl] of aliases) text = text.split(`${used}/`).join(`${publicUrl}/`);
+  return JSON.parse(text);
+}
+
 /** True while the current tool call carries the caller's own payment. */
 export const callerIsPaying = (): boolean => Boolean(context.getStore()?.signature);
 
@@ -46,7 +61,7 @@ export async function upstreamFetch(url: string, init: RequestInit = {}): Promis
     res = await (autoPayFetch ?? fetch)(url, init);
   }
   if (ctx) {
-    if (res.status === 402) ctx.required = decodeHeader(res.headers.get("payment-required"));
+    if (res.status === 402) ctx.required = withPublicUrls(decodeHeader(res.headers.get("payment-required")));
     ctx.settled = decodeHeader(res.headers.get("payment-response")) ?? ctx.settled;
   }
   return res;
